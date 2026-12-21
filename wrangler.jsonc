@@ -17,6 +17,6 @@
   "ratelimits": [
     { "name": "RL", "namespace_id": "1102", "simple": { "limit": 120, "period": 60 } }
   ],
-  // 12 runs between 00:00 and 00:55 UTC (8:00 AM in Perth/Singapore): gather headlines, then brief and trivia.
+  // 12 runs between 00:00 and 00:55 UTC: gather headlines, then brief and trivia.
   "triggers": { "crons": ["*/5 0 * * *"] }
 }

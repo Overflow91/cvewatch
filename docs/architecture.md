@@ -15,7 +15,7 @@ browser can't.
  └──────┬───────────────────────────────┘  /api/trivia   │   /api/trivia    AI trivia   │
         │ direct HTTPS (CORS)            ◄───────────────┤  KV  brief, trivia, headlines│
         ▼                                                │  AI  Workers AI (cron only)  │
- NVD · CISA KEV (GitHub mirror) · FIRST EPSS ·           │  cron */5 0 * * *  (8 AM AWST)│
+ NVD · CISA KEV (GitHub mirror) · FIRST EPSS ·           │  cron */5 0 * * *  (00:00 UTC)│
  OSV · CVE.org · Have I Been Pwned                       └──────────────────────────────┘
 ```
 
@@ -61,7 +61,7 @@ browser can't.
   keeps it in memory for 15 minutes. Feed sites block browser requests, which is why this goes through the Worker.
 - `GET /api/brief` and `GET /api/trivia` return what the cron saved in KV today.
 - Everything else is the static files (`run_worker_first` is set only for `/api/*`).
-- **Cron** `*/5 0 * * *` runs 12 times between 00:00 and 00:55 UTC (8:00 AM in Perth). Runs 0 to 4 gather
+- **Cron** `*/5 0 * * *` runs 12 times between 00:00 and 00:55 UTC. Runs 0 to 4 gather
   headlines from 3 feeds each, runs 5 to 10 make the brief and trivia (retrying if one failed). Each run does one
   small job so it stays inside the free plan's CPU limit.
 - **AI models** are tried in order: Mistral Small 3.1 (JSON mode), Llama 3.3 70B, Llama 4 Scout. If all fail, the
