@@ -45,3 +45,14 @@ test("brief falls back to headlines when AI fails, errors are generic",async fun
  var bad={KV:{get:async function(){throw new Error("secret detail")}}};
  var r=await worker.fetch(req("/api/brief"),bad);assert.match((await r.json()).error,/Something went wrong/);
 });
+test("error answers keep the security headers; rate limit answers 429 with Retry-After",async function(){
+ var e=env();
+ var r=await route(req("/api/brief","POST"),e);
+ assert.equal(r.status,405);assert.equal(r.headers.get("allow"),"GET, HEAD");assert.equal(r.headers.get("x-content-type-options"),"nosniff");
+ var ok=await route(req("/api/brief"),e);assert.match(ok.headers.get("content-security-policy"),/default-src 'none'/);
+ e.RL={limit:async function(){return {success:false}}};
+ var l=await route(req("/api/feed?i=0"),e);
+ assert.equal(l.status,429);assert.equal(l.headers.get("retry-after"),"60");assert.equal(l.headers.get("x-frame-options"),"DENY");
+ e.RL={limit:async function(){throw new Error("limiter down")}};
+ assert.equal((await route(req("/api/feed?i=0"),e)).status,200);
+});
