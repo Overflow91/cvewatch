@@ -127,3 +127,10 @@ test("NVD rate limit: never more than 5 requests in any 30-second window",async 
  for(var i=5;i<ts.length;i++)assert.ok(ts[i]-ts[i-5]>=395,"6 requests within one window");
  data.cfg.nvdWindow=1;
 });
+test("same request at the same time is loaded once",async function(){
+ await data.refresh();
+ var before=calls.length;
+ await Promise.all([api("/api/cve/CVE-2026-10777"),api("/api/cve/CVE-2026-10777"),api("/api/cve/CVE-2026-10777")]);
+ var nvdCalls=calls.slice(before).filter(function(u){return /cveId=CVE-2026-10777/.test(u.url)});
+ assert.equal(nvdCalls.length,1,"NVD asked "+nvdCalls.length+" times");
+});

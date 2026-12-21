@@ -24,10 +24,18 @@ export var cfg={nvdLimit:5,nvdWindow:31000,relay:"",now:function(){return Date.n
 function now(){return cfg.now()}
 
 // ---- cache: memory first, then Cache Storage (survives reloads and works offline)
-var MEM=new Map(),CACHE_NAME="cvew-data-v1";
+var MEM=new Map(),INFLIGHT=new Map(),CACHE_NAME="cvew-data-v1";
 function ckey(k){return "https://cvewatch.cache/"+encodeURIComponent(k)}
 async function store(){try{return typeof caches!=="undefined"?await caches.open(CACHE_NAME):null}catch(e){return null}}
-async function cached(key,ttl,loader,opt){
+// Callers asking for the same key at the same time share one load (no duplicate KEV or NVD downloads).
+function cached(key,ttl,loader,opt){
+ var m=MEM.get(key);if(m&&now()-m.t<ttl)return Promise.resolve(m.v);
+ if(opt&&opt.cacheOnly)return load(key,ttl,loader,opt);
+ var p=INFLIGHT.get(key);if(p)return p;
+ p=load(key,ttl,loader,opt).finally(function(){INFLIGHT.delete(key)});
+ INFLIGHT.set(key,p);return p;
+}
+async function load(key,ttl,loader,opt){
  opt=opt||{};var m=MEM.get(key),stale=m;
  if(m&&now()-m.t<ttl)return m.v;
  var st=await store();
@@ -300,13 +308,15 @@ async function sources(){
 
 // ---- Overview and Trends
 async function overview(){
+ // News, the brief and KEV don't use the NVD queue, so they load while NVD answers.
+ // The EPSS list waits for the 48-hour list so it can take CVE titles from it instead of asking OSV.
+ var nwP=news(new URLSearchParams()).then(function(n){return n.slice(0,6)},function(){return []});
+ var brP=relay("/api/brief",30*M).then(function(b){return b&&b.events?{title:b.title,overview:b.overview,generated:b.generated}:null},function(){return null});
+ var kP=kevAll();kP.catch(function(){});
  var h=await recent48(),cut=now()-D,by={};
  h.forEach(function(c){if(Date.parse(c.published)>=cut)by[c.sevIdx]=(by[c.sevIdx]||0)+1});
- var k=await kevAll(),since=new Date(now()-7*D).toISOString().slice(0,10);
- var et={items:[]},nw=[],br=null;
- try{et=await epssTop()}catch(e){}
- try{nw=(await news(new URLSearchParams())).slice(0,6)}catch(e){}
- try{var b=await relay("/api/brief",30*M);if(b&&b.events)br={title:b.title,overview:b.overview,generated:b.generated}}catch(e){}
+ var et=await epssTop().catch(function(){return {items:[]}});
+ var k=await kP,since=new Date(now()-7*D).toISOString().slice(0,10),nw=await nwP,br=await brP;
  return {last24:Object.keys(by).map(function(s){return {sev:+s,c:by[s]}}),kevNew7:k.rows.filter(function(r){return r.added>=since}).length,kevLatest:k.rows.slice(0,6),epssTop:et.items.slice(0,6),news:nw,brief:br};
 }
 // Weekly CVE counts by severity (CVSS v3) for the last 4 weeks, one small NVD request per number.
@@ -327,12 +337,13 @@ async function trends(){
  var keys=weekKeys(),weeks=[],pending=0;
  for(var i=0;i<keys.length;i++){var w=await weekCounts(keys[i],i===keys.length-1,{cacheOnly:true});if(w)weeks.push(w);else pending++}
  if(pending&&!trendJob){trendJob=(async function(){for(var i=0;i<keys.length;i++){try{await weekCounts(keys[i],i===keys.length-1)}catch(e){}}})().finally(function(){trendJob=null})}
+ var kP=kevAll();kP.catch(function(){});
  var h=await recent48(),ty={},ve={},patch={};
  h.forEach(function(c){ty[c.type]=(ty[c.type]||0)+1;
   if(c.affected&&c.affected!=="Not specified"){var n=/\(WordPress /.test(c.affected)?"WordPress plugins and themes":c.affected.split(" ")[0].toLowerCase();n=n.indexOf(" ")<0?(n.length<=3?n.toUpperCase():n.charAt(0).toUpperCase()+n.slice(1)):n;ve[n]=(ve[n]||0)+1}
   var pk=c.sevIdx+"|"+["Available","None yet","Unknown"].indexOf(c.patch);patch[pk]=(patch[pk]||0)+1});
  function top(o,n){return Object.keys(o).map(function(k){return {n:k,c:o[k]}}).sort(function(a,b){return b.c-a.c}).slice(0,n)}
- var k=await kevAll(),from=new Date(now()-365*D).toISOString().slice(0,7),km={};
+ var k=await kP,from=new Date(now()-365*D).toISOString().slice(0,7),km={};
  k.rows.forEach(function(r){var m=r.added.slice(0,7);if(m<from)return;var o=km[m]||(km[m]={m:m,c:0,r:0});o.c++;o.r+=r.ransom});
  return {at:now(),weeks:weeks,pending:pending,types:top(ty,10),vendors:top(ve,12),kev:Object.keys(km).sort().map(function(m){return km[m]}),patch:patch,recent:h.length};
 }

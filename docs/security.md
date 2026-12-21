@@ -1,0 +1,84 @@
+# Security
+
+This page covers two things: how the GitHub repository is protected, and how the app itself is protected.
+The vulnerability reporting policy is in [SECURITY.md](../SECURITY.md).
+
+## 1. GitHub repository protection
+
+GitHub only offers rulesets on **public** repositories on the free plan (private ones need paid GitHub Pro, which
+this project doesn't use). The repository has no keys, passwords or tokens in any commit, so it is safe to make public.
+
+### Rulesets (in `.github/rulesets/`)
+
+| Ruleset | Applies to | What it blocks |
+| --- | --- | --- |
+| `protect-main.json` | the default branch and `main` | deleting the branch, force-pushes (rewriting history), merge commits (linear history), any change that doesn't go through a pull request, merging while the `test` check fails or is out of date, merging with unresolved review comments. Squash merge only. Nobody can bypass it. |
+| `protect-tags.json` | every tag | deleting, moving or force-updating a tag. Only the repository admin can bypass (to fix a mistaken tag). |
+
+Pull requests need 0 approvals because the owner is the only maintainer (GitHub doesn't let you approve your own
+pull request). If a second maintainer joins, raise `required_approving_review_count` to 1 and set
+`require_code_owner_review` to `true`; `.github/CODEOWNERS` already names the owner.
+
+**Order matters.** Import them after the app's pull requests are merged into `main` and `main` is set as the
+default branch (Settings → General → Default branch). The default branch is currently the app's work branch, and
+`~DEFAULT_BRANCH` would lock that branch too.
+
+**Import them** (once the repository is public): Settings → Rules → Rulesets → New ruleset → **Import a ruleset**,
+pick the JSON file, check the summary, then **Create**. Do it for both files.
+
+### Repository settings to switch on (all free on a public repository)
+
+Settings → **General**
+- Pull Requests: allow **squash merging** only; tick **Always suggest updating pull request branches** and
+  **Automatically delete head branches**.
+- Leave **Allow auto-merge** off.
+
+Settings → **Advanced Security** (called "Code security" on some accounts)
+- **Private vulnerability reporting**: Enable (the link in SECURITY.md needs it).
+- **Dependency graph**, **Dependabot alerts**, **Dependabot security updates**: Enable.
+- **Code scanning → CodeQL analysis**: Set up → Default (scans the JavaScript on every pull request).
+- **Secret Protection** / **Secret scanning** and **Push protection**: Enable (blocks a push that contains a key).
+
+Settings → **Actions → General**
+- Actions permissions: **Allow Overflow91, and select non-Overflow91, actions** with
+  "Allow actions created by GitHub" ticked (the CI uses only `actions/checkout` and `actions/setup-node`).
+- **Require approval for all external contributors** for fork pull request workflows.
+- Workflow permissions: **Read repository contents and packages permissions**, and leave
+  **Allow GitHub Actions to create and approve pull requests** unticked.
+
+Your account (github.com/settings/security)
+- Two-factor authentication on, preferably with a passkey or security key.
+- Review **Applications** and **Sessions** now and then and remove anything you don't recognise.
+
+### Files in the repository that support this
+
+- `.github/workflows/ci.yml` runs `npm test` on every pull request. It has read-only permissions, no secrets,
+  doesn't keep the checkout token, and pins each action to a full commit SHA.
+- `.github/dependabot.yml` opens weekly update pull requests for those pinned actions (and npm packages if any
+  are added).
+- `.github/CODEOWNERS` makes the owner the reviewer of every file.
+- `SECURITY.md` tells people how to report a problem privately.
+
+## 2. App protection, checked against the website's security baseline
+
+The website's skill file (`cve-watch-cloudflare.skill`) lists a security baseline and related owner rules.
+Each item was checked against this app:
+
+| Item from the skill | In this app | Where |
+| --- | --- | --- |
+| GET/HEAD only, 405 otherwise | Yes. The 405 answer now also carries the security headers and an `Allow` header. | `worker/relay.js` `route()` |
+| Per-IP rate limit, 120/min, fails open | Yes, on all `/api/*` routes (`RL` binding). A 429 now carries `Retry-After: 60`. "Heavy routes cost 5" isn't needed: the relay has no heavy routes, feeds are cached for 15 minutes in memory. | `relay.js`, `wrangler.jsonc` |
+| Security headers (nosniff, no-referrer, DENY framing, Permissions-Policy, HSTS, COOP, CORP) | Yes on API answers. CORP was missing on the static files and is now added. | `SECH` in `relay.js`, `public/_headers` |
+| Strict CSP (`default-src 'none'`, `img-src 'self' data:`) | Yes on the page; scripts are app-only files, `connect-src` lists only the data sources. API answers now also send `default-src 'none'`. | `public/_headers`, `relay.js` |
+| Generic error messages | Yes. Unexpected errors return "Something went wrong" and go to the Worker log. | `relay.js` `fetch()` |
+| Visitors can never write | Yes. No write endpoints; KV is written only by the cron. The app has no database. | `relay.js` |
+| Refresh button 30 s cooldown | Yes. | `public/app.js` |
+| Every value through `esc()` | Yes; every value from a data source is escaped before it goes into the page. | `public/app.js` |
+| Only https links rendered | Yes. Links pass `safeUrl()`; NVD/CVE.org references and feed items without `https://` are dropped. | `app.js`, `data.js`, `relay.js` `parseFeed()` |
+| Never pay for anything | Yes. Workers Free, one KV namespace, Workers AI free allowance, GitHub free plan. No keyed APIs. | `wrangler.jsonc` |
+| Security tests only against this site | Written into SECURITY.md. | `SECURITY.md` |
+| Leave other Workers (`cvewatch`, `cleanedgemowing`) and the live site alone | Yes. The app deploys as its own Worker, `cve-watch-app`. | `wrangler.jsonc` |
+| No SSRF through the relay | Yes. `/api/feed` takes only a number that picks from a fixed list of feed URLs. | `relay.js` |
+
+Items from the skill that don't apply to the app: D1 write budget (no database), NVD API key (the app runs in
+the browser and NVD blocks the key header there, so none is used).
