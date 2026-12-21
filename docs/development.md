@@ -45,3 +45,5 @@ offline mode is tested on the deployed app.
 - If you add a data source, add its origin to `connect-src` in `public/_headers` and a mock for it in
   `test/mock.mjs`.
 - Keep every value that comes from a data source going through `esc()` and every link through `safeUrl()`.
+- Follow the rules in [security.md, section 3](security.md#3-rules-for-every-change), for example never return
+  exception text to a visitor.

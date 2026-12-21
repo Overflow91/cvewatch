@@ -56,3 +56,18 @@ test("error answers keep the security headers; rate limit answers 429 with Retry
  e.RL={limit:async function(){throw new Error("limiter down")}};
  assert.equal((await route(req("/api/feed?i=0"),e)).status,200);
 });
+test("no exception text ever reaches a visitor (feeds, brief, unexpected errors)",async function(){
+ var SECRET="internal-detail-7f3a /srv/app.js:42",old=globalThis.fetch,oe=console.error;console.error=function(){};
+ try{
+  globalThis.fetch=async function(){throw new Error(SECRET)};
+  var e=env();e.AI.run=async function(){throw new Error(SECRET)};
+  var f=await (await route(req("/api/feed?i=16"),e)).text();
+  assert.ok(f.indexOf("internal-detail")<0,"feed leaked: "+f);assert.match(f,/temporarily unavailable/);
+  for(var m=0;m<30;m+=5)await daily(e,m);
+  var b=await (await route(req("/api/brief"),e)).text();
+  assert.ok(b.indexOf("internal-detail")<0,"brief leaked: "+b);
+  var bad={KV:{get:async function(){throw new Error(SECRET)}}};
+  var x=await (await worker.fetch(req("/api/trivia"),bad)).text();
+  assert.ok(x.indexOf("internal-detail")<0,"error leaked: "+x);
+ }finally{globalThis.fetch=old;console.error=oe}
+});
