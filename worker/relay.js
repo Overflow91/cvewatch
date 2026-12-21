@@ -91,7 +91,7 @@ export async function makeTrivia(env){
  await kput(env,"trivia",{qs:qs,at:Date.now()});
  await kput(env,"thist",hist.concat(qs.map(function(q){return q.question})).slice(-40));
 }
-// Cron "*/5 0 * * *": 12 runs between 00:00 and 00:55 UTC (8:00 AM SGT), one small job each.
+// Cron "*/5 0 * * *": 12 runs between 00:00 and 00:55 UTC, one small job each.
 export async function daily(env,minute){
  var step=Math.floor(minute/5);
  if(step<5)return gather(env,step);

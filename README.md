@@ -1,6 +1,6 @@
 # CVE Watch app
 
-An installable web app (PWA) version of the [CVE Watch website](https://cve-watch-live.reeco327-cloudflare.workers.dev/).
+An installable web app (PWA) version of the CVE Watch website.
 It has the same tabs and design, but it keeps **no CVE database**: every tab reads live from public APIs on the
 device, with a short-lived cache so tabs open quickly, stay inside rate limits and still work offline.
 

@@ -35,7 +35,7 @@ offline mode is tested on the deployed app.
    `wrangler.jsonc`.
 2. `npx wrangler deploy` creates or updates the `cve-watch-app` Worker. Nothing else in the account changes: the
    website (`cve-watch-live`), its D1 database and the other Workers are separate.
-3. The brief and trivia appear after the next 8:00 AM (Perth) cron run.
+3. The brief and trivia appear after the next daily cron run (00:00 to 00:55 UTC).
 
 ## Making changes
 
