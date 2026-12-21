@@ -1,0 +1,11 @@
+# Weekly update PRs for the pinned GitHub Actions (and npm packages, if any are added).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
