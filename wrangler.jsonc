@@ -1,0 +1,22 @@
+// CVE Watch app: a separate Worker from cve-watch-live (that site and its D1 database are not touched).
+// Free plan only: static assets, one KV namespace for the daily brief/trivia, Workers AI free allowance.
+{
+  "name": "cve-watch-app",
+  "main": "worker/relay.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    // Create once with: npx wrangler kv namespace create cve-watch-app
+    { "binding": "KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "RL", "namespace_id": "1102", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // 12 runs between 00:00 and 00:55 UTC (8:00 AM in Perth/Singapore): gather headlines, then brief and trivia.
+  "triggers": { "crons": ["*/5 0 * * *"] }
+}
