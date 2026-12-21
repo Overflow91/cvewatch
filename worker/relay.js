@@ -33,7 +33,7 @@ async function feed(i){
  var c=FC.get(i);if(c&&Date.now()-c.t<15*6e4)return c.v;
  var f=FEEDS[i],v;
  try{var r=await fetch(f[1],{headers:UA});if(!r.ok)throw new Error("HTTP "+r.status);v={name:f[0],items:parseFeed(await r.text())}}
- catch(e){v={name:f[0],items:[],err:String(e&&e.message||e).slice(0,100)}}
+ catch(e){console.error("feed "+i+" failed:",e);v={name:f[0],items:[],err:"Feed temporarily unavailable"}}
  FC.set(i,{v:v,t:Date.now()});return v;
 }
 
@@ -79,7 +79,7 @@ export async function makeBrief(env){
   var links=items.filter(function(n,i){return used[i+1]}).map(lk);if(!links.length)links=items.slice(0,10).map(lk);
   out={title:j.title||"Daily cyber security brief",overview:j.overview,events:j.events.slice(0,8),links:links,generated:Date.now(),hours:hrs};
  }catch(e){
-  out={title:"Daily cyber security brief",overview:"The AI summary could not be generated, so these are the top headlines instead.",events:items.slice(0,7).map(function(n){return {heading:n.title,paragraphs:[n.summary||n.source]}}),links:items.slice(0,10).map(lk),generated:Date.now(),hours:hrs,err:String(e&&e.message||e).slice(0,400)};
+  out={title:"Daily cyber security brief",overview:"The AI summary could not be generated, so these are the top headlines instead.",events:items.slice(0,7).map(function(n){return {heading:n.title,paragraphs:[n.summary||n.source]}}),links:items.slice(0,10).map(lk),generated:Date.now(),hours:hrs,err:"AI summary unavailable"};console.error("brief AI failed:",e);
  }
  await kput(env,"brief",out);
 }
@@ -101,6 +101,8 @@ export async function daily(env,minute){
 }
 
 // ---- HTTP
+// Rule: nothing a visitor can fetch may contain exception text (e.message, stacks, upstream errors).
+// Log details with console.error and return a fixed, generic message. test/relay.test.mjs checks this.
 function J(o,age,status,extra){var h=Object.assign({"content-type":"application/json; charset=utf-8","cache-control":age?"public, max-age="+age:"no-store"},SECH,extra);return new Response(JSON.stringify(o),{status:status||200,headers:h})}
 export async function route(req,env){
  var u=new URL(req.url),path=u.pathname;

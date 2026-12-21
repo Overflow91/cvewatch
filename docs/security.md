@@ -70,7 +70,7 @@ Each item was checked against this app:
 | Per-IP rate limit, 120/min, fails open | Yes, on all `/api/*` routes (`RL` binding). A 429 now carries `Retry-After: 60`. "Heavy routes cost 5" isn't needed: the relay has no heavy routes, feeds are cached for 15 minutes in memory. | `relay.js`, `wrangler.jsonc` |
 | Security headers (nosniff, no-referrer, DENY framing, Permissions-Policy, HSTS, COOP, CORP) | Yes on API answers. CORP was missing on the static files and is now added. | `SECH` in `relay.js`, `public/_headers` |
 | Strict CSP (`default-src 'none'`, `img-src 'self' data:`) | Yes on the page; scripts are app-only files, `connect-src` lists only the data sources. API answers now also send `default-src 'none'`. | `public/_headers`, `relay.js` |
-| Generic error messages | Yes. Unexpected errors return "Something went wrong" and go to the Worker log. | `relay.js` `fetch()` |
+| Generic error messages | Yes, since code scanning alert 1. The first version passed raw exception text to visitors in two places (`/api/feed` `err` and the brief's `err`). Both now return a fixed message and log the details; a test fails if any exception text reaches a response. | `relay.js`, `test/relay.test.mjs` |
 | Visitors can never write | Yes. No write endpoints; KV is written only by the cron. The app has no database. | `relay.js` |
 | Refresh button 30 s cooldown | Yes. | `public/app.js` |
 | Every value through `esc()` | Yes; every value from a data source is escaped before it goes into the page. | `public/app.js` |
@@ -82,3 +82,20 @@ Each item was checked against this app:
 
 Items from the skill that don't apply to the app: D1 write budget (no database), NVD API key (the app runs in
 the browser and NVD blocks the key header there, so none is used).
+
+## 3. Rules for every change
+
+These come from real mistakes in this project. Follow them in every change to the code.
+
+1. **No exception text in responses.** Never put `e.message`, `e.stack`, `String(e)` or an upstream error body
+   into anything a visitor can fetch (JSON, headers, KV values that an endpoint returns). Log it with
+   `console.error` and return a fixed message such as "Feed temporarily unavailable". A boolean or a fixed code is
+   fine when the page needs to know something failed. *(CodeQL alert 1, "Information exposure through a stack
+   trace", December 2026.)*
+2. **Every value from a data source goes through `esc()`, every link through `safeUrl()`.**
+3. **No secrets, account IDs, personal emails or personal details in the repo**, including docs and comments.
+   The repo is public. Commit with your GitHub noreply address.
+4. **Add a test for every security rule you rely on**, so CI and the `test` check catch a regression.
+5. **Read code scanning alerts before merging.** CodeQL runs on every pull request; fix the cause in a normal
+   pull request with a test, rather than merging an autofix without one.
+
