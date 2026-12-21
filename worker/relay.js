@@ -33,7 +33,7 @@ async function feed(i){
  var c=FC.get(i);if(c&&Date.now()-c.t<15*6e4)return c.v;
  var f=FEEDS[i],v;
  try{var r=await fetch(f[1],{headers:UA});if(!r.ok)throw new Error("HTTP "+r.status);v={name:f[0],items:parseFeed(await r.text())}}
- catch(e){v={name:f[0],items:[],err:String(e&&e.message||e).slice(0,100)}}
+ catch(e){console.error("Feed fetch/parse failed:",e);v={name:f[0],items:[],err:"Feed temporarily unavailable"}}
  FC.set(i,{v:v,t:Date.now()});return v;
 }
 
