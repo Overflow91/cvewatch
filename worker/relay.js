@@ -11,7 +11,7 @@ var D=864e5;
 var UA={"User-Agent":"Mozilla/5.0 (compatible; CVEWatch/2.0)"};
 var FEEDS=[["The Hacker News","https://feeds.feedburner.com/TheHackersNews"],["Krebs on Security","https://krebsonsecurity.com/feed/"],["SecurityWeek","https://www.securityweek.com/feed/"],["CISA","https://www.cisa.gov/cybersecurity-advisories/all.xml"],["The Record","https://therecord.media/feed/"],["Dark Reading","https://www.darkreading.com/rss.xml"],["SANS ISC","https://isc.sans.edu/rssfeed_full.xml"],["Help Net Security","https://www.helpnetsecurity.com/feed/"],["Security Affairs","https://securityaffairs.com/feed"],["Infosecurity Magazine","https://www.infosecurity-magazine.com/rss/news/"],["CyberScoop","https://cyberscoop.com/feed/"],["The Register","https://www.theregister.com/security/headlines.atom"],["NCSC UK","https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml"],["Schneier on Security","https://www.schneier.com/feed/atom/"],["Graham Cluley","https://grahamcluley.com/feed/"],
  ["SecurityBrief Australia","https://securitybrief.com.au/feed"],["Australian Cyber Security Magazine","https://australiancybersecuritymagazine.com.au/feed/"],["iTnews","https://www.itnews.com.au/RSS/rss.ashx"],["The Guardian","https://www.theguardian.com/australia-news/rss"]];
-var SECH={"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Strict-Transport-Security":"max-age=31536000","Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-origin"};
+var SECH={"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Strict-Transport-Security":"max-age=31536000","Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-origin","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'"};
 
 // ---- feed parsing (RSS and Atom)
 function tg(s,t){var m=s.match(new RegExp("<"+t+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+t+">"));return m?m[1]:""}
@@ -60,7 +60,9 @@ function day(ms){return new Date(ms).toISOString().slice(0,10)}
 // Headlines for the brief, gathered 3 feeds per cron run so each run stays inside the free CPU limit.
 async function gather(env,step){
  var d=day(Date.now()),k="hl:"+d,have=(await kget(env,k))||[],cut=Math.floor(Date.now()/1000)-3*86400;
- for(var i=step*3;i<Math.min(15,step*3+3);i++){var f=await feed(i);f.items.forEach(function(n){if(n.pub>=cut)have.push({url:n.url,title:n.title,source:f.name,pub:n.pub,summary:(n.summary||"").slice(0,240)})})}
+ var ids=[];for(var i=step*3;i<Math.min(15,step*3+3);i++)ids.push(i);
+ // The 3 feeds are fetched in parallel: same CPU, a third of the wall time.
+ (await Promise.all(ids.map(feed))).forEach(function(f){f.items.forEach(function(n){if(n.pub>=cut)have.push({url:n.url,title:n.title,source:f.name,pub:n.pub,summary:(n.summary||"").slice(0,240)})})});
  var seen={};have=have.filter(function(n){if(seen[n.url])return false;seen[n.url]=1;return true}).sort(function(a,b){return b.pub-a.pub}).slice(0,80);
  await kput(env,k,have,3*86400);
 }
@@ -99,12 +101,12 @@ export async function daily(env,minute){
 }
 
 // ---- HTTP
-function J(o,age){var h={"content-type":"application/json; charset=utf-8","cache-control":age?"public, max-age="+age:"no-store"};for(var k in SECH)h[k]=SECH[k];return new Response(JSON.stringify(o),{headers:h})}
+function J(o,age,status,extra){var h=Object.assign({"content-type":"application/json; charset=utf-8","cache-control":age?"public, max-age="+age:"no-store"},SECH,extra);return new Response(JSON.stringify(o),{status:status||200,headers:h})}
 export async function route(req,env){
  var u=new URL(req.url),path=u.pathname;
- if(req.method!=="GET"&&req.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
+ if(req.method!=="GET"&&req.method!=="HEAD")return J({error:"Method not allowed"},0,405,{"Allow":"GET, HEAD"});
  if(path.indexOf("/api/")!==0)return env.ASSETS.fetch(req);
- if(env.RL){try{var rl=await env.RL.limit({key:req.headers.get("cf-connecting-ip")||"anon"});if(!rl.success){var h=J({error:"Too many requests. Please wait a minute and try again."},0);return new Response(h.body,{status:429,headers:h.headers})}}catch(e){}}
+ if(env.RL){try{var rl=await env.RL.limit({key:req.headers.get("cf-connecting-ip")||"anon"});if(!rl.success)return J({error:"Too many requests. Please wait a minute and try again."},0,429,{"Retry-After":"60"})}catch(e){}}
  if(path==="/api/feed"){var i=parseInt(u.searchParams.get("i"),10);if(!(i>=0&&i<FEEDS.length))return J({error:"bad feed"},0);return J(await feed(i),900)}
  if(path==="/api/brief")return J((await kget(env,"brief"))||{},300);
  if(path==="/api/trivia")return J((await kget(env,"trivia"))||{},300);

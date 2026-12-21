@@ -38,6 +38,13 @@ The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages 
 - New: a Packages tab (OSV) and affected packages in the CVE detail view.
 - NVD API keys can't be used from a browser (NVD blocks the header), so the public limit applies.
 
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) how the app, data layer and relay Worker fit together
+- [docs/development.md](docs/development.md) tests, local run, deploy and making changes
+- [docs/security.md](docs/security.md) GitHub rulesets and settings, and the app's security checks
+- [SECURITY.md](SECURITY.md) how to report a vulnerability
+
 ## Deploy (Cloudflare free plan)
 
 1. `npx wrangler kv namespace create cve-watch-app` and put the id in `wrangler.jsonc`.
