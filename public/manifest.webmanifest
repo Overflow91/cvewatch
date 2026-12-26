@@ -1,6 +1,6 @@
 {
-  "name": "CVE Watch",
-  "short_name": "CVE Watch",
+  "name": "ZeroBrief",
+  "short_name": "ZeroBrief",
   "description": "Live CVEs, exploited vulnerabilities, exploit likelihood, package advisories and security news.",
   "id": "/",
   "start_url": "/#overview",

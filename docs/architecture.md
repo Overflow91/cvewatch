@@ -1,13 +1,13 @@
 # Architecture
 
-CVE Watch app is an installable web app (PWA). It shows the same tabs as the CVE Watch website, but it keeps no
+ZeroBrief app is an installable web app (PWA). It shows the same tabs as the ZeroBrief website, but it keeps no
 CVE database: the device reads public APIs directly, and a small Cloudflare Worker (the relay) does only what a
 browser can't.
 
 ```
  Phone / desktop browser                                   Cloudflare (free plan)
  ┌──────────────────────────────────────┐                ┌──────────────────────────────┐
- │ index.html  page, styles             │  static files  │ Worker "cve-watch-app"       │
+ │ index.html  page, styles             │  static files  │ Worker "zerobrief-app"       │
  │ app.js      tabs and rendering       │◄───────────────┤  public/ (static assets)     │
  │ data.js     answers /api/... locally │                │  relay.js                    │
  │ cvemap.js   CVE record parsing       │  /api/feed     │   /api/feed?i=N  news feeds  │
