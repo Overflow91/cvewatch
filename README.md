@@ -1,10 +1,12 @@
 # ZeroBrief app
 
-An installable web app (PWA) version of the ZeroBrief website.
+**Live site: [zerobrief.pages.dev](https://zerobrief.pages.dev)**
+
+This repo holds an installable web app (PWA) version of the [ZeroBrief website](https://zerobrief.pages.dev).
 It has the same tabs and design, but it keeps **no CVE database**: every tab reads live from public APIs on the
 device, with a short-lived cache so tabs open quickly, stay inside rate limits and still work offline.
 
-The website (`zerobrief` Worker and its D1 database) is separate and unchanged.
+The website (Cloudflare Pages, the `zerobrief` Worker and its D1 database) is separate and isn't changed by this app.
 
 ## Where the data comes from
 
