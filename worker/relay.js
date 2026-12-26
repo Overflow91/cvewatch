@@ -7,7 +7,6 @@
 // Everything else is the app's static files (served by Workers static assets, headers in public/_headers).
 // Ported from the zerobrief Worker: feed parser, AI prompts and security headers.
 
-var D=864e5;
 var UA={"User-Agent":"Mozilla/5.0 (compatible; ZeroBrief/2.0)"};
 var FEEDS=[["The Hacker News","https://feeds.feedburner.com/TheHackersNews"],["Krebs on Security","https://krebsonsecurity.com/feed/"],["SecurityWeek","https://www.securityweek.com/feed/"],["CISA","https://www.cisa.gov/cybersecurity-advisories/all.xml"],["The Record","https://therecord.media/feed/"],["Dark Reading","https://www.darkreading.com/rss.xml"],["SANS ISC","https://isc.sans.edu/rssfeed_full.xml"],["Help Net Security","https://www.helpnetsecurity.com/feed/"],["Security Affairs","https://securityaffairs.com/feed"],["Infosecurity Magazine","https://www.infosecurity-magazine.com/rss/news/"],["CyberScoop","https://cyberscoop.com/feed/"],["The Register","https://www.theregister.com/security/headlines.atom"],["NCSC UK","https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml"],["Schneier on Security","https://www.schneier.com/feed/atom/"],["Graham Cluley","https://grahamcluley.com/feed/"],
  ["SecurityBrief Australia","https://securitybrief.com.au/feed"],["Australian Cyber Security Magazine","https://australiancybersecuritymagazine.com.au/feed/"],["iTnews","https://www.itnews.com.au/RSS/rss.ashx"],["The Guardian","https://www.theguardian.com/australia-news/rss"]];
