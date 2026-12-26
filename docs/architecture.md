@@ -52,7 +52,7 @@ browser can't.
 | `/api/epss`, `/api/epsstop` | FIRST EPSS |
 | `/api/cve/<id>` | NVD, falling back to CVE.org, plus OSV packages |
 | `/api/packages` | OSV query API |
-| `/api/breaches` | Have I Been Pwned public breach list (no key) |
+| `/api/breaches` | Have I Been Pwned public breach list (no key); news-reported breaches are on the website only |
 | `/api/news`, `/api/sources` | relay `/api/feed?i=0..18` |
 | `/api/brief`, `/api/trivia` | relay |
 

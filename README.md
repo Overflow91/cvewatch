@@ -8,6 +8,8 @@ device, with a short-lived cache so tabs open quickly, stay inside rate limits a
 
 The website (Cloudflare Pages, the `zerobrief` Worker and its D1 database) is separate and isn't changed by this app.
 
+**Status:** the app is built and tested, but it hasn't been published yet. To run your own copy, see [Deploy](#deploy-cloudflare-free-plan).
+
 ## Where the data comes from
 
 | Data | Source | How |
@@ -37,7 +39,9 @@ The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages 
 - Patch filter and exact score search (9.8, 7-9) aren't available in All CVEs: NVD can't filter on them. A score
   search shows the matching severity band instead. Severity sort orders the CVEs on the current page.
 - Trends counts the last 4 weeks from NVD (about 2 minutes the first time, then cached); incident types, vendors and
-  patch availability use the last 48 hours.
+  patch availability use the last 48 hours. The website covers 6 months and recalculates every Monday.
+- Breaches lists only Have I Been Pwned entries. The website adds breaches confirmed or reported in news stories and
+  company filings, which needs a daily server job.
 - New: people who connect their own AI can write a daily brief whenever they like (Daily brief tab, "Use your own AI").
 - New: a Packages tab (OSV) and affected packages in the CVE detail view.
 - NVD API keys can't be used from a browser (NVD blocks the header), so the public limit applies.
