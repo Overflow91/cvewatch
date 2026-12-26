@@ -5,8 +5,8 @@ The vulnerability reporting policy is in [SECURITY.md](../SECURITY.md).
 
 ## 1. GitHub repository protection
 
-GitHub only offers rulesets on **public** repositories on the free plan (private ones need paid GitHub Pro, which
-this project doesn't use). The repository has no keys, passwords or tokens in any commit, so it is safe to make public.
+The repository is public, and both rulesets below are active. GitHub only offers rulesets on public repositories on the
+free plan (private ones need paid GitHub Pro, which this project doesn't use). Never commit keys, passwords or tokens.
 
 ### Rulesets (in `.github/rulesets/`)
 
@@ -19,14 +19,11 @@ Pull requests need 0 approvals because the owner is the only maintainer (GitHub 
 pull request). If a second maintainer joins, raise `required_approving_review_count` to 1 and set
 `require_code_owner_review` to `true`; `.github/CODEOWNERS` already names the owner.
 
-**Order matters.** Import them after the app's pull requests are merged into `main` and `main` is set as the
-default branch (Settings → General → Default branch). The default branch is currently the app's work branch, and
-`~DEFAULT_BRANCH` would lock that branch too.
+**To set them up again** (for example in a fork): make the repository public, set `main` as the default branch, then go to
+Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, pick the JSON file, check the summary and choose
+**Create**. Do it for both files.
 
-**Import them** (once the repository is public): Settings → Rules → Rulesets → New ruleset → **Import a ruleset**,
-pick the JSON file, check the summary, then **Create**. Do it for both files.
-
-### Repository settings to switch on (all free on a public repository)
+### Recommended repository settings (all free on a public repository)
 
 Settings → **General**
 - Pull Requests: allow **squash merging** only; tick **Always suggest updating pull request branches** and
