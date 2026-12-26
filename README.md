@@ -57,3 +57,8 @@ The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages 
 
 1. `npx wrangler kv namespace create zerobrief-app` and put the id in `wrangler.jsonc`.
 2. `npx wrangler deploy` creates the `zerobrief-app` Worker. Nothing else in the account changes.
+
+## Licence
+
+The code is available under the [MIT License](LICENSE). It covers this code only: the CVE, breach and news data the app
+shows belongs to its sources and keeps their own terms.
