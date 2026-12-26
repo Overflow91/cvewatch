@@ -110,6 +110,27 @@ function okQs(a){
   var t=noUrl(q.question,400);return t?{question:t,options:op,answer:q.answer,explanation:noUrl(typeof q.explanation==="string"?q.explanation:"",600)}:null;
  }).filter(Boolean).slice(0,5);
 }
+// ---- fact checks on the AI's brief: every event must be about an item it cites, and every number or CVE ID must
+// appear in what the AI was given. Sentences that fail are removed. Events seen in one outlet only are marked.
+var GEN=/^(?:the|and|for|was|has|are|its|not|but|new|now|who|how|why|all|any|can|may|off|out|two|via|about|after|against|attack|attacks|attackers|breach|breached|company|critical|cyber|cybersecurity|data|exploit|exploited|exploiting|flaw|flaws|from|group|hackers|have|into|malware|more|new|news|over|released|report|reports|says|security|than|that|their|this|threat|through|under|update|updates|using|vulnerabilities|vulnerability|warns|with)$/;
+function words(s){var o={};(String(s).toLowerCase().match(/[a-z0-9][a-z0-9\-]{2,}/g)||[]).forEach(function(w){if(!GEN.test(w))o[w]=1});return o}
+function common(a,b){var n=0;for(var k in a)if(b[k]===1)n++;return n}
+function facts(s){return (String(s).match(/CVE-\d{4}-\d{4,}|\d[\d,]*(?:\.\d+)*/gi)||[]).map(function(x){return x.toUpperCase().replace(/,/g,"").replace(/^(\d+)\.0+$/,"$1")})}
+function supported(text,pool){var y=new Date().getUTCFullYear();return facts(String(text).replace(/\b(?:24|48|72)[- ]hours?\b/gi,"")).every(function(x){return pool[x]===1||+x===y||(+x>0&&+x<=5&&x.length===1)})}
+function ground(j,items,extra){
+ var bag=function(a){var o={};facts(a.join(" ")).forEach(function(x){o[x]=1});return o};
+ var txt=items.map(function(n){return n.title+" "+(n.summary||"")}),tw=items.map(function(n){return words(n.title)}),all=bag(txt.concat(extra||[]));
+ var keep=function(p,pool){return p.split(/(?<=[.!?])\s+/).filter(function(s){return supported(s,pool)}).join(" ")};
+ var ev=j.events.map(function(e){
+  var ew=words(e.heading+" "+e.paragraphs.join(" ")),src=e.sources.filter(function(n){var w=words(txt[n-1]);return common(ew,w)>=Math.min(2,Object.keys(w).length)});if(!src.length)return null;
+  // Other items on the same story count as confirmation even when the AI didn't list them.
+  items.forEach(function(n,i){if(src.indexOf(i+1)<0&&src.some(function(k){var c=common(tw[i],tw[k-1]),v=txt[i].match(/CVE-\d{4}-\d{4,}/i);if(v&&txt[k-1].indexOf(v[0])>=0)return true;return c>=3&&c/Math.min(Object.keys(tw[i]).length,Object.keys(tw[k-1]).length)>=0.5}))src.push(i+1)});
+  var pool=bag(src.map(function(n){return txt[n-1]}).concat(extra||[])),ps=e.paragraphs.map(function(p){return keep(p,pool)}).filter(function(p){return p.length>20});if(!ps.length)return null;
+  var from=[];src.forEach(function(n){var s=items[n-1].source;if(s&&from.indexOf(s)<0)from.push(s)});
+  return {heading:supported(e.heading,pool)?e.heading:noUrl(items[src[0]-1].title,200),paragraphs:ps,sources:src,from:from.slice(0,4)};
+ }).filter(Boolean);
+ return ev.length>=3?{title:supported(j.title,all)?j.title:"Daily cyber security brief",overview:keep(j.overview,all)||"The main cyber security stories from the latest news.",events:ev}:null;
+}
 export async function makeBrief(env){
  var all=(await kget(env,"hl:"+day(Date.now())))||[],cut=Math.floor(Date.now()/1000)-86400,hrs=24;
  var items=all.filter(function(n){return n.pub>=cut}).slice(0,30);
@@ -117,12 +138,13 @@ export async function makeBrief(env){
  if(!items.length)return;
  items=safeItems(items);
  var list=items.map(function(n,i){return {n:i+1,title:noUrl(n.title,200),source:plain(n.source,60),summary:noUrl(n.summary,240)}}),out;
+ var check=function(x){var b=okBrief(x,items.length);return b&&ground(b,items,[])};
  try{
-  var j=await ai(env,"TASK: Using ONLY the numbered news items in DATA (from the last "+hrs+" hours), write a daily briefing of about 600-800 words: a title, a 3-4 sentence overview, and 5-7 events ordered by importance. Each event has a heading, 1-3 paragraphs (what happened, who is affected, why it matters) and the item numbers it is based on in sources. Do not invent facts.\n\nDATA: "+JSON.stringify(list),BRIEF_SCHEMA,function(x){return !!okBrief(x,items.length)});
-  j=okBrief(j,items.length);
+  var j=await ai(env,"TASK: Using ONLY the numbered news items in DATA (from the last "+hrs+" hours), write a daily briefing of about 600-800 words: a title, a 3-4 sentence overview, and 5-7 events ordered by importance. Each event has a heading, 1-3 paragraphs (what happened, who is affected, why it matters) and, in sources, the numbers of every item that covers the same story. Copy numbers, dates, names and CVE IDs exactly as they appear in DATA, add no others, and say who reported a claim when only one item supports it. Do not invent facts.\n\nDATA: "+JSON.stringify(list),BRIEF_SCHEMA,check);
+  j=check(j);
   var used={};j.events.forEach(function(e){(e.sources||[]).forEach(function(n){used[n]=1})});
   var links=items.filter(function(n,i){return used[i+1]}).map(lk);if(!links.length)links=items.slice(0,10).map(lk);
-  out={title:j.title,overview:j.overview,events:j.events.map(function(e){return {heading:e.heading,paragraphs:e.paragraphs}}),links:links,generated:Date.now(),hours:hrs};
+  out={title:j.title,overview:j.overview,events:j.events.map(function(e){return {heading:e.heading,paragraphs:e.paragraphs,from:e.from}}),links:links,generated:Date.now(),hours:hrs};
  }catch(e){
   out={title:"Daily cyber security brief",overview:"The AI summary could not be generated, so these are the top headlines instead.",events:items.slice(0,7).map(function(n){return {heading:noUrl(n.title,200),paragraphs:[noUrl(n.summary||n.source,600)]}}),links:items.slice(0,10).map(lk),generated:Date.now(),hours:hrs,err:"AI summary unavailable"};console.error("brief AI failed:",e);
  }

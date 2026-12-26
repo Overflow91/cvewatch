@@ -3,7 +3,7 @@
 // next visit without having to bump VERSION for every change.
 // Data from NVD, KEV, EPSS, OSV and HIBP is cached by data.js, so it isn't handled here.
 // The relay's /api/ answers are network-first with the last good copy as the offline fallback.
-var VERSION="zerobrief-shell-v2",API=VERSION+"-api";
+var VERSION="zerobrief-shell-v3",API=VERSION+"-api";
 var SHELL=["./","index.html","app.js","data.js","ai.js","cvemap.js","manifest.webmanifest","icon.svg","icon-192.png","icon-512.png"];
 function put(name,req,res){if(res&&res.ok&&res.type==="basic"){var c=res.clone();caches.open(name).then(function(x){return x.put(req,c)}).catch(function(){})}return res}
 self.addEventListener("install",function(e){e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}))});
