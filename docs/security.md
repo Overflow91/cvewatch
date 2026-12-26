@@ -117,3 +117,5 @@ These come from real mistakes in this project. Follow them in every change to th
   talk of its own instructions is rejected and the next model is tried.
 - The feed parser is linear-time, so a malformed feed can't tie up the Worker, and it strips hidden characters.
 - Visitors can only read. Only the cron writes to KV.
+- Every event must match an item it cites, and every number or CVE ID must appear in those items; sentences that fail
+  are removed. The page shows which outlets reported each event and says when there is only one.
