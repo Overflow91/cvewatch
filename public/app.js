@@ -1,5 +1,6 @@
 // ZeroBrief app: the website's views, reading live data through data.js.
 import {api as dataApi,refresh,status as DS,onStatus,ECOSYSTEMS} from "./data.js";
+import {PROVIDERS,loadCfg,saveCfg,forget,models,ownBrief} from "./ai.js";
 
 var ICO={overview:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",cves:"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",new:"M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8",exploited:"M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z",watch:"M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",news:"M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3",brief:"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",trivia:"M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",flag:"M4 22V4s1.5-1 5-1 5 2 8 2 3-1 3-1v11s-1 1-3 1-5-2-8-2-5 1-5 1",lookup:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",trends:"M3 3v18h18M7 15l4-4 3 3 6-7",breaches:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",packages:"M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"};
 var TABS=[["overview","Overview"],["cves","All CVEs"],["new","New (48h)"],["exploited","Exploited"],["trends","Trends"],["breaches","Breaches"],["watch","Watchlist"],["news","News"],["brief","Daily brief"],["trivia","Trivia"],["flag","Flagged"],["lookup","Lookup"],["packages","Packages"]];
@@ -118,12 +119,40 @@ async function vNews(tk,flagged){
  if(src){var st=src.status||{},bad=src.feeds.filter(function(f){return st[f]&&st[f].err}),okc=src.feeds.filter(function(f){return st[f]&&st[f].ok&&!st[f].err}).length;h+='<p class="srcs">'+okc+' of '+src.feeds.length+' sources updated'+(bad.length?' · unavailable: '+bad.map(function(f){return esc(f)+" ("+esc(st[f].err)+")"}).join(", "):'')+'. Feeds are re-read every 15 minutes.</p>'}
  setView(h);
 }
-async function vBrief(tk){
- setView(loading(3));var b=await api("/api/brief");if(tk!==S.tk)return;
- if(!b||!b.events){setView(head("Daily brief","")+'<div class="empty">The brief is generated daily at 00:00 UTC.</div>');return}
+// The shared brief is the default. People who connect their own AI can also write one on demand.
+function briefHtml(b,by){
  var links=(b.links||[]).filter(function(l){return safeUrl(l.url)});
- setView('<article class="card art"><h1>'+esc(b.title)+'</h1><p class="sub">Generated '+esc(fmt(b.generated))+' from the latest security news</p>'+(b.err?'<div class="note">The AI summary couldn’t be generated this time, so this brief lists the top headlines instead. It tries again at the next daily refresh.</div>':'')+'<p style="font-size:16px">'+esc(b.overview)+'</p>'+b.events.map(function(e){return '<h3>'+esc(e.heading)+'</h3>'+(e.paragraphs||[]).map(function(p){return '<p>'+esc(p)+'</p>'}).join("")}).join("")+(links.length?'<h3>Sources and links</h3><ol>'+links.map(function(l){return '<li><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.title||l.url)+'</a></li>'}).join("")+'</ol>':'')+'<p class="stat" style="margin-top:18px">Written by AI from the linked sources. Check the sources before acting.</p></article>');
+ return '<article class="card art"><h1>'+esc(b.title)+'</h1><p class="sub">Generated '+esc(fmt(b.generated))+(by?' by '+esc(by):'')+' from the latest security news</p>'+(b.err?'<div class="note">The AI summary couldn’t be generated this time, so this brief lists the top headlines instead. It tries again at the next daily refresh.</div>':'')+'<p style="font-size:16px">'+esc(b.overview)+'</p>'+b.events.map(function(e){return '<h3>'+esc(e.heading)+'</h3>'+(e.paragraphs||[]).map(function(p){return '<p>'+esc(p)+'</p>'}).join("")}).join("")+(links.length?'<h3>Sources and links</h3><ol>'+links.map(function(l){return '<li><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.title||l.url)+'</a></li>'}).join("")+'</ol>':'')+'<p class="cve-d" style="margin-top:18px">Written by AI from the linked sources. Check the sources before acting.</p></article>'}
+function aiPanel(){
+ var c=S.ai||loadCfg()||{provider:"ollama",model:"",key:"",remember:false};S.ai=c;var p=PROVIDERS[c.provider],list=S.aiModels||(c.model?[c.model]:[]);
+ var st='width:100%;padding:9px 12px';
+ return '<details class="card pad" id="aid" style="max-width:760px;margin-top:14px"'+(S.aiOpen?" open":"")+'><summary style="cursor:pointer;font-weight:600">Use your own AI (optional)</summary>'+
+ '<p class="cve-d" style="-webkit-line-clamp:unset">Write a brief whenever you like with an AI you already have. The headlines go straight from this device to that service. Paid services may charge you for each brief.</p>'+
+ '<div class="kv"><label for="aip">Service</label><select id="aip" class="ib" style="'+st+'">'+Object.keys(PROVIDERS).map(function(k){return '<option value="'+k+'"'+(k===c.provider?" selected":"")+'>'+esc(PROVIDERS[k].name)+'</option>'}).join("")+'</select>'+
+ (p.key?'<label for="aik">API key</label><input id="aik" type="password" class="ib" style="'+st+'" autocomplete="off" spellcheck="false" value="'+esc(c.key||"")+'"><span></span><label style="font-size:13px"><input type="checkbox" id="air"'+(c.remember?" checked":"")+'> Remember on this device. Leave this off on a shared computer.</label>':'')+
+ '<label for="aim">Model</label><select id="aim" class="ib" style="'+st+'">'+(list.length?list.map(function(m){return '<option'+(m===c.model?" selected":"")+'>'+esc(m)+'</option>'}).join(""):'<option value="">Load the list first</option>')+'</select></div>'+
+ '<div class="bar2" style="margin-bottom:0"><button class="btn g" id="ail">Load models</button><button class="btn" id="aig">Write my brief</button><button class="ib" id="aix">Forget my AI</button></div><div id="aie" role="status">'+(S.aiMsg?'<p class="'+(S.aiBad?"err":"cve-d")+'" style="-webkit-line-clamp:unset">'+esc(S.aiMsg)+'</p>':'')+'</div>'+
+ (c.provider==="ollama"?'<p class="cve-d" style="-webkit-line-clamp:unset">Ollama is free and keeps everything on this computer. Set its OLLAMA_ORIGINS setting to <span class="mono">'+esc(location.origin)+'</span>, then restart Ollama. Don’t use *, which would let any website use it.</p>':'')+'</details>'}
+async function vBrief(tk){
+ setView(loading(3));var own=ls("ownbrief",null),b=null;try{b=await api("/api/brief")}catch(e){if(!own)b=null}if(tk!==S.tk)return;
+ if(own&&!Array.isArray(own.events))own=null;
+ var mine=own&&S.bv!=="shared",cur=mine?own:b;
+ setView((own?'<div class="seg" style="margin-bottom:14px"><button data-bv="mine" class="'+(mine?"on":"")+'">My brief</button><button data-bv="shared" class="'+(mine?"":"on")+'">Daily brief</button></div>':'')+(cur&&cur.events?briefHtml(cur,mine?own.by:""):head("Daily brief","")+'<div class="empty">The brief is generated daily at 00:00 UTC.</div>')+aiPanel());
 }
+function aiRead(){var c=S.ai||{};c={provider:$("aip").value,key:$("aik")?$("aik").value.trim():"",model:$("aim").value,remember:!!($("air")&&$("air").checked)};S.ai=c;return c}
+function aiShow(m,bad){S.aiMsg=m;S.aiBad=bad;S.aiOpen=true;var el=$("aid");if(el)el.outerHTML=aiPanel()}
+async function aiRun(job,wait){
+ if(S.aiBusy)return;S.aiBusy=true;var c=aiRead();aiShow(wait);["ail","aig","aix"].forEach(function(i){if($(i))$(i).disabled=true});
+ try{await job(c)}catch(e){aiShow(e.message,true)}finally{S.aiBusy=false;["ail","aig","aix"].forEach(function(i){if($(i))$(i).disabled=false})}
+}
+document.addEventListener("click",function(e){
+ var t=e.target.closest("[data-bv],#ail,#aig,#aix");if(!t)return;
+ if(t.dataset.bv){S.bv=t.dataset.bv;show();return}
+ if(t.id==="ail")aiRun(async function(c){S.aiModels=await models(c);if(S.aiModels.indexOf(c.model)<0)c.model=S.aiModels[0];saveCfg(c);aiShow(S.aiModels.length+" models found. Choose one, then write your brief.")},"Loading models…");
+ if(t.id==="aig")aiRun(async function(c){var b=await ownBrief(c,await api("/api/news"));saveCfg(c);lsSet("ownbrief",b);S.bv="mine";S.aiMsg="";S.aiOpen=false;if(S.tab==="brief"){show();window.scrollTo(0,0)}},"Writing your brief. This can take a minute or two…");
+ if(t.id==="aix"){forget();try{localStorage.removeItem("ownbrief")}catch(x){}S.ai=null;S.aiModels=null;aiShow("Your key, model choice and brief were removed from this device.");show()}
+});
+document.addEventListener("change",function(e){if(e.target.id==="aip"){S.ai={provider:e.target.value,model:"",key:"",remember:false};S.aiModels=null;aiShow("")}});
 function triAns(t){return ls("triv_"+t.at,{})}
 async function vTrivia(tk){
  var t=S.trivia||await api("/api/trivia");if(tk!==S.tk)return;S.trivia=t;
