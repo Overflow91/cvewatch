@@ -61,7 +61,7 @@ Your account (github.com/settings/security)
 
 ## 2. App protection, checked against the website's security baseline
 
-The website's skill file (`cve-watch-cloudflare.skill`) lists a security baseline and related owner rules.
+The website's skill file (`zerobrief-cloudflare.skill`) lists a security baseline and related owner rules.
 Each item was checked against this app:
 
 | Item from the skill | In this app | Where |
@@ -77,7 +77,7 @@ Each item was checked against this app:
 | Only https links rendered | Yes. Links pass `safeUrl()`; NVD/CVE.org references and feed items without `https://` are dropped. | `app.js`, `data.js`, `relay.js` `parseFeed()` |
 | Never pay for anything | Yes. Workers Free, one KV namespace, Workers AI free allowance, GitHub free plan. No keyed APIs. | `wrangler.jsonc` |
 | Security tests only against this site | Written into SECURITY.md. | `SECURITY.md` |
-| Leave the live site and other Workers in the account alone | Yes. The app deploys as its own Worker, `cve-watch-app`. | `wrangler.jsonc` |
+| Leave the live site and other Workers in the account alone | Yes. The app deploys as its own Worker, `zerobrief-app`. | `wrangler.jsonc` |
 | No SSRF through the relay | Yes. `/api/feed` takes only a number that picks from a fixed list of feed URLs. | `relay.js` |
 
 Items from the skill that don't apply to the app: D1 write budget (no database), NVD API key (the app runs in

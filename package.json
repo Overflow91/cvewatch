@@ -1,5 +1,5 @@
 {
-  "name": "cve-watch-app",
+  "name": "zerobrief-app",
   "private": true,
   "type": "module",
   "scripts": {

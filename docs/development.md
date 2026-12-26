@@ -31,10 +31,10 @@ offline mode is tested on the deployed app.
 
 ## Deploy (free plan)
 
-1. Create the KV namespace once: `npx wrangler kv namespace create cve-watch-app`, and put its id in
+1. Create the KV namespace once: `npx wrangler kv namespace create zerobrief-app`, and put its id in
    `wrangler.jsonc`.
-2. `npx wrangler deploy` creates or updates the `cve-watch-app` Worker. Nothing else in the account changes: the
-   website (`cve-watch-live`), its D1 database and the other Workers are separate.
+2. `npx wrangler deploy` creates or updates the `zerobrief-app` Worker. Nothing else in the account changes: the
+   website (`zerobrief`), its D1 database and the other Workers are separate.
 3. The brief and trivia appear after the next daily cron run (00:00 to 00:55 UTC).
 
 ## Making changes

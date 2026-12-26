@@ -1,10 +1,10 @@
-# CVE Watch app
+# ZeroBrief app
 
-An installable web app (PWA) version of the CVE Watch website.
+An installable web app (PWA) version of the ZeroBrief website.
 It has the same tabs and design, but it keeps **no CVE database**: every tab reads live from public APIs on the
 device, with a short-lived cache so tabs open quickly, stay inside rate limits and still work offline.
 
-The website (`cve-watch-live` Worker and its D1 database) is separate and unchanged.
+The website (`zerobrief` Worker and its D1 database) is separate and unchanged.
 
 ## Where the data comes from
 
@@ -47,5 +47,5 @@ The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages 
 
 ## Deploy (Cloudflare free plan)
 
-1. `npx wrangler kv namespace create cve-watch-app` and put the id in `wrangler.jsonc`.
-2. `npx wrangler deploy` creates the `cve-watch-app` Worker. Nothing else in the account changes.
+1. `npx wrangler kv namespace create zerobrief-app` and put the id in `wrangler.jsonc`.
+2. `npx wrangler deploy` creates the `zerobrief-app` Worker. Nothing else in the account changes.

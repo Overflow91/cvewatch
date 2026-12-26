@@ -24,8 +24,8 @@ export var cfg={nvdLimit:5,nvdWindow:31000,relay:"",now:function(){return Date.n
 function now(){return cfg.now()}
 
 // ---- cache: memory first, then Cache Storage (survives reloads and works offline)
-var MEM=new Map(),INFLIGHT=new Map(),CACHE_NAME="cvew-data-v1";
-function ckey(k){return "https://cvewatch.cache/"+encodeURIComponent(k)}
+var MEM=new Map(),INFLIGHT=new Map(),CACHE_NAME="zerobrief-data-v1";
+function ckey(k){return "https://zerobrief.cache/"+encodeURIComponent(k)}
 async function store(){try{return typeof caches!=="undefined"?await caches.open(CACHE_NAME):null}catch(e){return null}}
 // Callers asking for the same key at the same time share one load (no duplicate KEV or NVD downloads).
 function cached(key,ttl,loader,opt){

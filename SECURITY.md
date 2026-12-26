@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security problems privately through GitHub's
-[private vulnerability reporting](https://github.com/Overflow91/cvewatch/security/advisories/new)
+[private vulnerability reporting](https://github.com/Overflow91/zerobrief/security/advisories/new)
 rather than in a public issue. Include the page or endpoint, what you did, and what happened.
 
 Only test this app and its own Worker. Don't run load tests or attacks against the public data sources it reads
