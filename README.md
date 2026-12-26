@@ -18,6 +18,7 @@ The website (`zerobrief` Worker and its D1 database) is separate and unchanged.
 | Breaches | Have I Been Pwned public breach list | Straight from the device, cached 1 day |
 | News | 15 security feeds + regional feeds | Through the relay Worker (feed sites block browsers) |
 | Daily brief, trivia | Workers AI | Made once a day by the relay's cron, kept in KV |
+| Your own brief (optional) | Ollama, Claude, Gemini or OpenRouter | Straight from the device with the user's own AI; the key never reaches the relay |
 
 The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages across two date ranges, newest first.
 
@@ -35,6 +36,7 @@ The 6-month CVE window is kept: NVD allows 120 days per query, so the app pages 
   search shows the matching severity band instead. Severity sort orders the CVEs on the current page.
 - Trends counts the last 4 weeks from NVD (about 2 minutes the first time, then cached); incident types, vendors and
   patch availability use the last 48 hours.
+- New: people who connect their own AI can write a daily brief whenever they like (Daily brief tab, "Use your own AI").
 - New: a Packages tab (OSV) and affected packages in the CVE detail view.
 - NVD API keys can't be used from a browser (NVD blocks the header), so the public limit applies.
 

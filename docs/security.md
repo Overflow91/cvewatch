@@ -99,3 +99,12 @@ These come from real mistakes in this project. Follow them in every change to th
 5. **Read code scanning alerts before merging.** CodeQL runs on every pull request; fix the cause in a normal
    pull request with a test, rather than merging an autofix without one.
 
+## 4. "Use your own AI" (`public/ai.js`)
+
+- **Key**: kept for the browser tab only unless the user ticks Remember; sent only in a header, only to the chosen
+  service. It never reaches the relay, a URL, the saved brief or an error message. "Forget my AI" deletes it.
+- **Where data can go**: fixed addresses only. The CSP `connect-src` list must match them exactly (tested).
+- **Prompt injection**: headlines are untrusted. Hidden characters are removed, items are sent as JSON data, and the
+  model has no tools, so the worst a hostile headline can do is change the wording of that user's own brief.
+- **Answers are untrusted too**: fixed shape, length limits, web addresses removed, everything through `esc()`, and
+  links come only from the real news items by number.

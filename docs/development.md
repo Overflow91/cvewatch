@@ -18,6 +18,7 @@ All outside services (NVD, KEV, EPSS, OSV, CVE.org, HIBP, feeds, Workers AI, KV)
 | Test file | Covers |
 | --- | --- |
 | `test/data.test.mjs` | every page request answered by `data.js`, paging across the 6-month window, the NVD rate limit, offline fallback, shared downloads |
+| `test/ai.test.mjs` | "Use your own AI": addresses, key storage, hostile headlines and answers, error messages |
 | `test/relay.test.mjs` | feed parsing, routes, methods, security headers, rate limiting, the daily cron, AI fallback |
 
 ## Run it locally

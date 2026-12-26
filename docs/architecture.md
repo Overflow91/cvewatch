@@ -26,6 +26,7 @@ browser can't.
 | `index.html` | Page shell and all styles (no external fonts, scripts or images). |
 | `app.js` | Tabs: Overview, All CVEs, New (48h), Exploited, Trends, Breaches, Watchlist, News, Daily brief, Trivia, Flagged, Lookup, Packages. Hash routing (`#tab`), the CVE detail drawer, theme toggle, Refresh button (30 s cooldown), install prompt. Watchlist and flagged articles are kept in `localStorage`. |
 | `data.js` | The data layer. The page calls `api("/api/...")` exactly as it did on the website; `data.js` answers each call from the public APIs. |
+| `ai.js` | Optional "Use your own AI" for the daily brief: talks straight to Ollama, Claude, Gemini or OpenRouter, checks the answer and takes links only from real news items. |
 | `cvemap.js` | Turns NVD and CVE.org records into the page's record shape (title, type, severity, affected product, patch status). Ported from the website so both read the same. |
 | `sw.js` | Service worker. App files: served from cache and refreshed in the background. Relay answers: network first, last good copy offline. |
 | `_headers` | Security headers and Content Security Policy for the static files. |
@@ -66,6 +67,14 @@ browser can't.
   small job so it stays inside the free plan's CPU limit.
 - **AI models** are tried in order: Mistral Small 3.1 (JSON mode), Llama 3.3 70B, Llama 4 Scout. If all fail, the
   brief lists the top headlines and says so.
+
+## Use your own AI
+
+The shared brief above stays the default. In the Daily brief tab a user can also pick a service, load its model list and
+write their own brief from the same headlines. The request goes from the device to that service, so it uses none of the
+relay's free allowance. It only runs when the user presses the button, because paid services charge per use. OpenAI isn't
+offered directly because browser access to its API has been unreliable; its models are available through OpenRouter.
+Ollama must allow the app's address in its `OLLAMA_ORIGINS` setting.
 
 ## Regional news
 
