@@ -108,3 +108,12 @@ These come from real mistakes in this project. Follow them in every change to th
   model has no tools, so the worst a hostile headline can do is change the wording of that user's own brief.
 - **Answers are untrusted too**: fixed shape, length limits, web addresses removed, everything through `esc()`, and
   links come only from the real news items by number.
+
+## 5. Shared brief and feeds (`worker/relay.js`)
+
+- Headlines are untrusted. Items that talk to the AI are dropped before the prompt is built, the rest go in as JSON
+  data under fixed rules, and the models have no tools, secrets or write access.
+- AI output must match a strict shape and cite real items. Web addresses are removed. Output with a phone number or
+  talk of its own instructions is rejected and the next model is tried.
+- The feed parser is linear-time, so a malformed feed can't tie up the Worker, and it strips hidden characters.
+- Visitors can only read. Only the cron writes to KV.

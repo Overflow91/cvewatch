@@ -13,9 +13,9 @@ var OSV="https://api.osv.dev/v1/";
 var CVEORG="https://cveawg.mitre.org/api/cve/";
 var HIBP="https://haveibeenpwned.com/api/v3/breaches";
 var WINDOW_DAYS=183,NVD_MAX_DAYS=120,PAGE=25;
-// Same names as the website; feeds 15-18 are the regional sources mixed into News unlabelled.
+// Same names as the website; feeds 15-18 are the extra sources.
 export var FEED_NAMES=["The Hacker News","Krebs on Security","SecurityWeek","CISA","The Record","Dark Reading","SANS ISC","Help Net Security","Security Affairs","Infosecurity Magazine","CyberScoop","The Register","NCSC UK","Schneier on Security","Graham Cluley"];
-var REGIONAL=[15,16,17,18],RG_STRICT=[17,18];
+var EXTRA=[15,16,17,18],EX_STRICT=[17,18];
 var RGS=/cyber|hack|breach|ransom|malware|phish|scam|data leak|vulnerab|exploit|ddos|spyware|infosec/i;
 var RGK=/cyber|hack|breach|ransom|malware|phish|scam|vulnerab|security|exploit|ddos|leak|attack/i;
 
@@ -281,13 +281,13 @@ async function feeds(){
 }
 async function newsAll(){
  var fs=await feeds(),items=[],seen=new Set(),cut=Math.floor(now()/1000)-7*86400,pool=[],keys=new Set();
- fs.forEach(function(f,i){if(REGIONAL.indexOf(i)>=0)return;(f.items||[]).forEach(function(n){if(n.pub<cut||seen.has(n.url))return;seen.add(n.url);items.push({url:n.url,title:n.title,source:f.name,pub:n.pub,summary:n.summary})})});
- // Up to 5 regional articles, chosen as the website does, shown like any other source.
- REGIONAL.forEach(function(i){var f=fs[i]||{};(f.items||[]).forEach(function(n){
+ fs.forEach(function(f,i){if(EXTRA.indexOf(i)>=0)return;(f.items||[]).forEach(function(n){if(n.pub<cut||seen.has(n.url))return;seen.add(n.url);items.push({url:n.url,title:n.title,source:f.name,pub:n.pub,summary:n.summary})})});
+ // Up to 5 articles, chosen as the website does, shown like any other source.
+ EXTRA.forEach(function(i){var f=fs[i]||{};(f.items||[]).forEach(function(n){
   var src=n.src||f.name;if(!src||n.pub<Math.floor(now()/1000)-3*86400||seen.has(n.url))return;
   var t=n.title;if(n.src&&t.slice(-(n.src.length+3))===" - "+n.src)t=t.slice(0,-(n.src.length+3));
   var sm=n.summary||"";if(sm.indexOf(t.slice(0,40))===0)sm="";
-  if(!RGK.test(t+" "+sm)||(RG_STRICT.indexOf(i)>=0&&!RGS.test(t)))return;
+  if(!RGK.test(t+" "+sm)||(EX_STRICT.indexOf(i)>=0&&!RGS.test(t)))return;
   var key=t.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,60);if(keys.has(key))return;keys.add(key);
   pool.push({url:n.url,title:t,source:src,pub:n.pub,summary:sm});
  })});

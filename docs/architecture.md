@@ -58,7 +58,7 @@ browser can't.
 
 ## Relay Worker (`worker/relay.js`)
 
-- `GET /api/feed?i=N` fetches one of 19 fixed RSS/Atom feeds (15 named sources plus 4 regional ones), parses it and
+- `GET /api/feed?i=N` fetches one of 19 fixed RSS/Atom feeds, parses it and
   keeps it in memory for 15 minutes. Feed sites block browser requests, which is why this goes through the Worker.
 - `GET /api/brief` and `GET /api/trivia` return what the cron saved in KV today.
 - Everything else is the static files (`run_worker_first` is set only for `/api/*`).
@@ -75,9 +75,3 @@ write their own brief from the same headlines. The request goes from the device 
 relay's free allowance. It only runs when the user presses the button, because paid services charge per use. OpenAI isn't
 offered directly because browser access to its API has been unreliable; its models are available through OpenRouter.
 Ollama must allow the app's address in its `OLLAMA_ORIGINS` setting.
-
-## Regional news
-
-Up to 5 articles a day from the regional feeds (15 to 18) are mixed into News. As on the website they are never
-labelled or treated differently on the page. iTnews and The Guardian use a strict headline filter so general news
-doesn't slip in.

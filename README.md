@@ -16,7 +16,7 @@ The website (`zerobrief` Worker and its D1 database) is separate and unchanged.
 | Package advisories, affected packages | [OSV](https://google.github.io/osv.dev/api/) | Straight from the device |
 | CVEs NVD hasn't processed yet | [CVE.org](https://cveawg.mitre.org/api/cve/) | Fallback in the detail view |
 | Breaches | Have I Been Pwned public breach list | Straight from the device, cached 1 day |
-| News | 15 security feeds + regional feeds | Through the relay Worker (feed sites block browsers) |
+| News | Security news feeds | Through the relay Worker (feed sites block browsers) |
 | Daily brief, trivia | Workers AI | Made once a day by the relay's cron, kept in KV |
 | Your own brief (optional) | Ollama, Claude, Gemini or OpenRouter | Straight from the device with the user's own AI; the key never reaches the relay |
 
